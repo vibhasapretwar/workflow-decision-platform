@@ -1,0 +1,39 @@
+workflowId: document_verification
+name: Document Verification Workflow
+description: Verifies submitted documents for completeness and authenticity
+
+stages:
+  - stageId: document_presence_check
+    name: Document Presence Check
+    type: rules
+    rules:
+      - ruleId: documents_provided
+        description: At least one document must be submitted
+        condition:
+          field: documents
+          operator: exists
+          value: true
+        onFail: rejected
+        stopOnFail: true
+
+      - ruleId: document_type_check
+        description: Document type must be a valid type
+        condition:
+          field: documentType
+          operator: in
+          value: [passport, national_id, driving_license, utility_bill]
+        onFail: rejected
+
+  - stageId: document_verification_external
+    name: External Document Verification
+    type: external
+    dependency: document_verify
+    onDependencyFailure: manual_review
+    rules:
+      - ruleId: all_docs_verified
+        description: All submitted documents must be verified
+        condition:
+          field: _external.allVerified
+          operator: eq
+          value: true
+        onFail: manual_review

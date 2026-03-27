@@ -1,0 +1,62 @@
+workflowId: employee_onboarding
+name: Employee Onboarding Workflow
+description: Validates new employee records and runs background/identity checks
+
+stages:
+  - stageId: data_validation
+    name: Employee Data Validation
+    type: rules
+    rules:
+      - ruleId: name_present
+        description: Employee name must be provided
+        condition:
+          field: applicant.name
+          operator: exists
+          value: true
+        onFail: rejected
+        stopOnFail: true
+
+      - ruleId: role_check
+        description: Role must be a recognized position
+        condition:
+          field: role
+          operator: in
+          value: [engineer, manager, analyst, designer, hr, finance, support]
+        onFail: rejected
+        stopOnFail: true
+
+      - ruleId: start_date_present
+        description: Start date must be provided
+        condition:
+          field: startDate
+          operator: exists
+          value: true
+        onFail: rejected
+
+  - stageId: identity_verification
+    name: Identity Verification
+    type: external
+    dependency: identity_check
+    onDependencyFailure: manual_review
+    rules:
+      - ruleId: identity_match
+        description: Identity match score must be above 0.8
+        condition:
+          field: _external.matchScore
+          operator: gte
+          value: 0.8
+        onFail: manual_review
+
+  - stageId: background_check
+    name: Background Check
+    type: external
+    dependency: background_check
+    onDependencyFailure: manual_review
+    rules:
+      - ruleId: clean_record
+        description: Background check must return clean clearance
+        condition:
+          field: _external.clearance
+          operator: eq
+          value: clean
+        onFail: manual_review

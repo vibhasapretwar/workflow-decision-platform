@@ -1,0 +1,71 @@
+workflowId: loan_application
+name: Loan Application Workflow
+description: Evaluates loan applications through eligibility, credit, and risk stages
+
+stages:
+  - stageId: eligibility_check
+    name: Basic Eligibility
+    type: rules
+    rules:
+      - ruleId: age_check
+        description: Applicant must be at least 18 years old
+        condition:
+          field: applicant.age
+          operator: gte
+          value: 18
+        onFail: rejected
+        stopOnFail: true
+
+      - ruleId: income_check
+        description: Minimum annual income of 25000 required
+        condition:
+          field: applicant.annualIncome
+          operator: gte
+          value: 25000
+        onFail: rejected
+        stopOnFail: true
+
+      - ruleId: employment_check
+        description: Applicant must be employed or self-employed
+        condition:
+          field: applicant.employmentStatus
+          operator: in
+          value: [employed, self-employed]
+        onFail: rejected
+        stopOnFail: true
+
+  - stageId: credit_bureau_fetch
+    name: Credit Bureau Check
+    type: external
+    dependency: credit_bureau
+    onDependencyFailure: manual_review
+    rules:
+      - ruleId: min_credit_score
+        description: Credit score must be at least 650
+        condition:
+          field: _external.creditScore
+          operator: gte
+          value: 650
+        onFail: rejected
+        stopOnFail: true
+
+  - stageId: risk_assessment
+    name: Loan Risk Assessment
+    type: rules
+    rules:
+      - ruleId: loan_to_income_ratio
+        description: Loan amount should not exceed 5x annual income
+        condition:
+          field: loanAmount
+          operator: lte
+          value: 500000
+        onFail: manual_review
+        stopOnFail: false
+
+      - ruleId: loan_term_check
+        description: Loan term must be between 1 and 30 years
+        condition:
+          field: loanTermYears
+          operator: lte
+          value: 30
+        onFail: rejected
